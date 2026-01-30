@@ -1,0 +1,29 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Build artifacts
+compile_commands.json
+
+# IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment / secrets
+.env
+include/config.h
+
+# Nix / direnv
+.direnv/
+.devenv/
+devenv.local.nix
+result
+result-*
+
+# OS files
+.DS_Store
+Thumbs.db

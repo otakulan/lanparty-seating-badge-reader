@@ -1,0 +1,120 @@
+/**
+ * ESP32-S3 Badge Exit Scanner - Configuration
+ * 
+ * LAN Party Seating System
+ * 
+ * SETUP:
+ * 1. Copy this file to config.h: cp config.h.example config.h
+ * 2. Edit config.h with your WiFi credentials and API settings
+ * 3. config.h is gitignored to protect your credentials
+ */
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// =============================================================================
+// WiFi Configuration
+// =============================================================================
+
+#define WIFI_SSID "YourNetworkName"
+#define WIFI_PASSWORD "YourWiFiPassword"
+
+// =============================================================================
+// API Configuration
+// =============================================================================
+
+// Base URL of the LAN Party Seating server (no trailing slash)
+// Examples:
+//   - "http://192.168.1.100:4000"
+//   - "http://lanparty-server.local:4000"
+#define API_BASE_URL "http://192.168.1.100:4000"
+
+// API endpoint path for cancelling reservations
+#define API_CANCEL_ENDPOINT "/api/reservations/cancel"
+
+// Bearer token for API authentication
+// This should match the token configured on the server
+#define API_BEARER_TOKEN "your-secret-api-token-here"
+
+// =============================================================================
+// Timing Configuration (milliseconds)
+// =============================================================================
+
+// WiFi reconnection settings
+#define WIFI_INITIAL_RETRY_DELAY_MS 1000      // Initial delay between reconnection attempts
+#define WIFI_MAX_RETRY_DELAY_MS 30000         // Maximum delay between reconnection attempts
+#define WIFI_CONNECT_TIMEOUT_MS 10000         // Timeout for initial connection attempt
+
+// HTTP request settings
+#define HTTP_TIMEOUT_MS 10000                 // Timeout for HTTP requests
+
+// LED feedback durations
+#define LED_FLASH_DURATION_MS 200             // Duration of each LED flash
+#define LED_FLASH_GAP_MS 150                  // Gap between LED flashes
+#define LED_PROCESSING_BLINK_MS 100           // Blink rate while processing
+
+// Badge input settings
+#define BADGE_INPUT_TIMEOUT_MS 5000           // Reset badge buffer after this idle time
+#define BADGE_MAX_LENGTH 64                   // Maximum badge UID length
+
+// =============================================================================
+// Hardware Configuration
+// =============================================================================
+
+// Built-in RGB LED (WS2812) on ESP32-S3-DevKitC-1
+#define LED_PIN 48
+#define LED_COUNT 1
+
+// LED brightness (0-255)
+#define LED_BRIGHTNESS 50
+
+// =============================================================================
+// LED Colors (RGB format for NeoPixel)
+// =============================================================================
+
+#define COLOR_OFF        0x000000
+#define COLOR_IDLE       0x002200  // Dim green - ready
+#define COLOR_PROCESSING 0x000044  // Blue - processing request
+#define COLOR_SUCCESS    0x00FF00  // Bright green - reservation cancelled
+#define COLOR_NOT_FOUND  0xFF8800  // Orange/yellow - no reservation found
+#define COLOR_ERROR      0xFF0000  // Red - error
+#define COLOR_WIFI_DISC  0x440044  // Purple - WiFi disconnected
+
+// =============================================================================
+// FreeRTOS Task Configuration
+// =============================================================================
+
+// USB Host Task - handles USB library events and HID input
+// Pinned to Core 0 (same as USB peripheral), higher priority
+#define USB_HOST_TASK_STACK_SIZE 4096
+#define USB_HOST_TASK_PRIORITY 2
+#define USB_HOST_TASK_CORE 0
+
+// Main Task - handles WiFi, HTTP requests, LED feedback
+// Pinned to Core 1, lower priority (HTTP can block)
+#define MAIN_TASK_STACK_SIZE 8192
+#define MAIN_TASK_PRIORITY 1
+#define MAIN_TASK_CORE 1
+
+// Badge queue depth
+// 1 = latest badge wins (overwrites previous if still processing)
+// >1 = buffer multiple badges (processed in order)
+#define BADGE_QUEUE_DEPTH 1
+
+// How often main task checks for badges when idle (affects LED animation smoothness)
+#define MAIN_TASK_POLL_MS 50
+
+// How long to show success/error feedback before returning to idle
+#define FEEDBACK_DURATION_MS 400
+
+// =============================================================================
+// Debug Configuration
+// =============================================================================
+
+// Set to 1 to enable verbose debug output
+#define DEBUG_VERBOSE 1
+
+// Set to 1 to simulate badge scans via Serial input (for testing without USB HID)
+#define DEBUG_SERIAL_INPUT 0
+
+#endif // CONFIG_H
