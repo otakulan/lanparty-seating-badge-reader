@@ -228,7 +228,7 @@ Edit `include/config.h` for development defaults:
 ## API Contract
 
 ```
-POST /api/reservations/cancel
+POST /api/v1/reservations/cancel
 Authorization: Bearer <token>
 Content-Type: application/json
 

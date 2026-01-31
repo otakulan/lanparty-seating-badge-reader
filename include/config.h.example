@@ -44,7 +44,7 @@
 #define API_BASE_URL "http://192.168.1.100:4000"
 
 // API endpoint path for cancelling reservations
-#define API_CANCEL_ENDPOINT "/api/reservations/cancel"
+#define API_CANCEL_ENDPOINT "/api/v1/reservations/cancel"
 
 // Bearer token for API authentication
 // This should match the token configured on the server

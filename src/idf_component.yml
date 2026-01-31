@@ -1,0 +1,5 @@
+## IDF Component Manager Manifest File
+dependencies:
+  idf: ">=5.0"
+  usb_host_hid: "^1.0.1"
+  espressif/led_strip: "^2.5.0"

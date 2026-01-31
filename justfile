@@ -59,3 +59,10 @@ build-verbose:
 # Flash in verbose mode
 flash-verbose:
     pio run -t upload -v
+
+# Erase NVS partition (factory reset)
+erase-nvs:
+    pio run -t erase -e erase_nvs
+
+# Factory reset - erase NVS and reflash
+factory-reset: erase-nvs flash
