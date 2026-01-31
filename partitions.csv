@@ -1,0 +1,17 @@
+# ESP32-S3 Custom Partition Table for 16MB Flash
+# Name,   Type, SubType, Offset,   Size, Flags
+# Note: 16MB = 0x1000000 bytes total
+#
+# Layout:
+#   0x0000 - 0x8000:     Bootloader (32KB, not in partition table)
+#   0x8000 - 0x9000:     Partition table (4KB)
+#   0x9000 - 0xD000:     NVS for WiFi/API config (16KB)
+#   0xD000 - 0xF000:     PHY init data (8KB)
+#   0xF000 - 0x10000:    NVS keys (4KB, needed for NimBLE)
+#  0x10000 - 0x310000:   Application (3MB - plenty of room!)
+# 0x310000 - 0x1000000:  Unused (~13MB, available for future OTA/storage)
+
+nvs,      data, nvs,     0x9000,   0x4000,
+phy_init, data, phy,     0xD000,   0x2000,
+nvs_key,  data, nvs_keys,0xF000,   0x1000,
+factory,  app,  factory, 0x10000,  0x300000,

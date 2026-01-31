@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAN Badge Reader - WiFi Provisioning</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eee;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #0ff;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card h2 {
+            margin-top: 0;
+            color: #0ff;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .card h2 .step {
+            background: #0ff;
+            color: #000;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #aaa;
+            font-size: 0.9em;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0ff;
+        }
+        
+        select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+        
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #0ff 0%, #00a8a8 100%);
+            color: #000;
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 255, 255, 0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+            color: #fff;
+        }
+        
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+        
+        .status.info {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            color: #0ff;
+        }
+        
+        .status.success {
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid rgba(0, 255, 0, 0.3);
+            color: #0f0;
+        }
+        
+        .status.error {
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            color: #f66;
+        }
+        
+        .status.warning {
+            background: rgba(255, 165, 0, 0.1);
+            border: 1px solid rgba(255, 165, 0, 0.3);
+            color: #ffa500;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .network-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+        
+        .network-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .network-item:hover {
+            background: rgba(0, 255, 255, 0.1);
+            border-color: rgba(0, 255, 255, 0.3);
+        }
+        
+        .network-item.selected {
+            background: rgba(0, 255, 255, 0.2);
+            border-color: #0ff;
+        }
+        
+        .network-name {
+            flex: 1;
+            font-weight: 500;
+        }
+        
+        .network-signal {
+            color: #888;
+            font-size: 0.85em;
+        }
+        
+        .network-secure {
+            margin-left: 10px;
+            font-size: 0.8em;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #0ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .browser-warning {
+            background: rgba(255, 165, 0, 0.1);
+            border: 1px solid rgba(255, 165, 0, 0.3);
+            color: #ffa500;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .device-info {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+        
+        .flex-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .flex-row button {
+            flex: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LAN Badge Reader</h1>
+        <p class="subtitle">WiFi Provisioning via Bluetooth</p>
+        
+        <!-- Browser compatibility warning -->
+        <div id="browserWarning" class="browser-warning hidden">
+            WebBluetooth is not supported in this browser.<br>
+            Please use <strong>Chrome</strong> or <strong>Edge</strong> on desktop/Android.
+        </div>
+        
+        <!-- Step 1: Connect -->
+        <div class="card" id="stepConnect">
+            <h2><span class="step">1</span> Connect to Device</h2>
+            <p style="color: #888; font-size: 0.9em; margin-bottom: 15px;">
+                Make sure your badge reader is in provisioning mode (cyan pulsing LED).
+            </p>
+            <div id="statusConnect" class="status info hidden"></div>
+            <div id="deviceInfo" class="device-info hidden">
+                Connected to: <span id="deviceName">-</span>
+            </div>
+            <div class="flex-row">
+                <button id="btnConnect" class="btn-primary">Connect via Bluetooth</button>
+                <button id="btnDisconnect" class="btn-danger hidden">Disconnect</button>
+            </div>
+        </div>
+        
+        <!-- Step 2: WiFi -->
+        <div class="card hidden" id="stepWifi">
+            <h2><span class="step">2</span> WiFi Configuration</h2>
+            <div id="statusWifi" class="status info hidden"></div>
+            
+            <button id="btnScan" class="btn-secondary" style="margin-bottom: 15px;">
+                Scan for Networks
+            </button>
+            
+            <div id="networkList" class="network-list hidden"></div>
+            
+            <label for="ssid">WiFi Network (SSID)</label>
+            <input type="text" id="ssid" placeholder="Enter network name or select above">
+            
+            <label for="password">WiFi Password</label>
+            <input type="password" id="password" placeholder="Enter WiFi password">
+        </div>
+        
+        <!-- Step 3: API Config -->
+        <div class="card hidden" id="stepApi">
+            <h2><span class="step">3</span> API Configuration</h2>
+            <div id="statusApi" class="status info hidden"></div>
+            
+            <label for="apiUrl">API Base URL</label>
+            <input type="text" id="apiUrl" placeholder="http://192.168.1.100:4000">
+            
+            <label for="apiToken">API Bearer Token</label>
+            <input type="password" id="apiToken" placeholder="Enter your API token">
+        </div>
+        
+        <!-- Step 4: Submit -->
+        <div class="card hidden" id="stepSubmit">
+            <h2><span class="step">4</span> Apply Configuration</h2>
+            <div id="statusSubmit" class="status info hidden"></div>
+            <p style="color: #888; font-size: 0.9em; margin-bottom: 15px;">
+                The device will connect to WiFi and save the configuration. 
+                It will then reboot into normal operation mode.
+            </p>
+            <button id="btnSubmit" class="btn-primary">Apply & Connect</button>
+        </div>
+        
+        <!-- Final status -->
+        <div class="card hidden" id="stepDone">
+            <h2 style="color: #0f0;">Setup Complete!</h2>
+            <p>Your badge reader has been configured and is rebooting.</p>
+            <p style="color: #888; font-size: 0.9em;">
+                The LED should turn green once connected to WiFi.
+            </p>
+        </div>
+    </div>
+    
+    <script type="module">
+        // ESP BLE Provisioning library from CDN
+        import ESPProvisioner, { Security0 } from 'https://esm.sh/esp-ble-prov@1.0.3';
+        
+        // Custom service UUID for LAN Badge Reader
+        // Generated: a3c87500-8ed3-4bdf-8a39-a01bebede295
+        const SERVICE_UUID = 'a3c87500-8ed3-4bdf-8a39-a01bebede295';
+        const DEVICE_PREFIX = 'LAN_BADGE_READER_';
+        
+        // DOM elements
+        const elements = {
+            browserWarning: document.getElementById('browserWarning'),
+            stepConnect: document.getElementById('stepConnect'),
+            stepWifi: document.getElementById('stepWifi'),
+            stepApi: document.getElementById('stepApi'),
+            stepSubmit: document.getElementById('stepSubmit'),
+            stepDone: document.getElementById('stepDone'),
+            statusConnect: document.getElementById('statusConnect'),
+            statusWifi: document.getElementById('statusWifi'),
+            statusApi: document.getElementById('statusApi'),
+            statusSubmit: document.getElementById('statusSubmit'),
+            deviceInfo: document.getElementById('deviceInfo'),
+            deviceName: document.getElementById('deviceName'),
+            networkList: document.getElementById('networkList'),
+            btnConnect: document.getElementById('btnConnect'),
+            btnDisconnect: document.getElementById('btnDisconnect'),
+            btnScan: document.getElementById('btnScan'),
+            btnSubmit: document.getElementById('btnSubmit'),
+            ssid: document.getElementById('ssid'),
+            password: document.getElementById('password'),
+            apiUrl: document.getElementById('apiUrl'),
+            apiToken: document.getElementById('apiToken'),
+        };
+        
+        // State
+        let provisioner = null;
+        let selectedNetwork = null;
+        
+        // Check WebBluetooth support
+        function checkBrowserSupport() {
+            if (!navigator.bluetooth) {
+                elements.browserWarning.classList.remove('hidden');
+                elements.btnConnect.disabled = true;
+                return false;
+            }
+            return true;
+        }
+        
+        // Status helpers
+        function showStatus(element, message, type = 'info') {
+            element.textContent = message;
+            element.className = `status ${type}`;
+            element.classList.remove('hidden');
+        }
+        
+        function hideStatus(element) {
+            element.classList.add('hidden');
+        }
+        
+        function showSpinner(element, message) {
+            element.innerHTML = `<span class="spinner"></span>${message}`;
+            element.className = 'status info';
+            element.classList.remove('hidden');
+        }
+        
+        // Connect to device
+        async function connect() {
+            try {
+                showSpinner(elements.statusConnect, 'Searching for devices...');
+                elements.btnConnect.disabled = true;
+                
+                provisioner = new ESPProvisioner({
+                    deviceNamePrefix: DEVICE_PREFIX,
+                    serviceUUID: SERVICE_UUID,
+                    security: new Security0()
+                });
+                
+                await provisioner.connect();
+                
+                showSpinner(elements.statusConnect, 'Establishing session...');
+                await provisioner.establishSession();
+                
+                // Success!
+                showStatus(elements.statusConnect, 'Connected successfully!', 'success');
+                elements.deviceInfo.classList.remove('hidden');
+                elements.deviceName.textContent = provisioner.device?.name || 'Unknown';
+                elements.btnConnect.classList.add('hidden');
+                elements.btnDisconnect.classList.remove('hidden');
+                
+                // Show next steps
+                elements.stepWifi.classList.remove('hidden');
+                elements.stepApi.classList.remove('hidden');
+                elements.stepSubmit.classList.remove('hidden');
+                
+            } catch (error) {
+                console.error('Connection error:', error);
+                showStatus(elements.statusConnect, `Connection failed: ${error.message}`, 'error');
+                elements.btnConnect.disabled = false;
+                provisioner = null;
+            }
+        }
+        
+        // Disconnect
+        async function disconnect() {
+            if (provisioner) {
+                await provisioner.disconnect();
+                provisioner = null;
+            }
+            
+            // Reset UI
+            hideStatus(elements.statusConnect);
+            elements.deviceInfo.classList.add('hidden');
+            elements.btnConnect.classList.remove('hidden');
+            elements.btnConnect.disabled = false;
+            elements.btnDisconnect.classList.add('hidden');
+            elements.stepWifi.classList.add('hidden');
+            elements.stepApi.classList.add('hidden');
+            elements.stepSubmit.classList.add('hidden');
+            elements.stepDone.classList.add('hidden');
+            elements.networkList.classList.add('hidden');
+            elements.ssid.value = '';
+            elements.password.value = '';
+            selectedNetwork = null;
+        }
+        
+        // Scan for WiFi networks
+        async function scanNetworks() {
+            if (!provisioner) return;
+            
+            try {
+                showSpinner(elements.statusWifi, 'Scanning for WiFi networks...');
+                elements.btnScan.disabled = true;
+                
+                const networks = await provisioner.scan();
+                
+                hideStatus(elements.statusWifi);
+                elements.networkList.classList.remove('hidden');
+                elements.networkList.innerHTML = '';
+                
+                // Sort by signal strength
+                networks.sort((a, b) => (b.rssi || -100) - (a.rssi || -100));
+                
+                // Deduplicate by SSID
+                const seen = new Set();
+                const unique = networks.filter(n => {
+                    const ssid = new TextDecoder().decode(n.ssid);
+                    if (!ssid || seen.has(ssid)) return false;
+                    seen.add(ssid);
+                    return true;
+                });
+                
+                if (unique.length === 0) {
+                    elements.networkList.innerHTML = '<p style="color: #888; text-align: center;">No networks found</p>';
+                } else {
+                    unique.forEach(network => {
+                        const ssid = new TextDecoder().decode(network.ssid);
+                        const rssi = network.rssi || -100;
+                        const isSecure = network.auth !== 0;
+                        
+                        const item = document.createElement('div');
+                        item.className = 'network-item';
+                        item.innerHTML = `
+                            <span class="network-name">${escapeHtml(ssid)}</span>
+                            <span class="network-signal">${rssi} dBm</span>
+                            <span class="network-secure">${isSecure ? '🔒' : '🔓'}</span>
+                        `;
+                        item.addEventListener('click', () => selectNetwork(network, item));
+                        elements.networkList.appendChild(item);
+                    });
+                }
+                
+            } catch (error) {
+                console.error('Scan error:', error);
+                showStatus(elements.statusWifi, `Scan failed: ${error.message}`, 'error');
+            } finally {
+                elements.btnScan.disabled = false;
+            }
+        }
+        
+        // Select a network from the list
+        function selectNetwork(network, element) {
+            // Remove previous selection
+            document.querySelectorAll('.network-item.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            // Select this one
+            element.classList.add('selected');
+            selectedNetwork = network;
+            
+            // Fill in SSID
+            const ssid = new TextDecoder().decode(network.ssid);
+            elements.ssid.value = ssid;
+            elements.password.focus();
+        }
+        
+        // Submit configuration
+        async function submit() {
+            if (!provisioner) {
+                showStatus(elements.statusSubmit, 'Not connected to device', 'error');
+                return;
+            }
+            
+            const ssid = elements.ssid.value.trim();
+            const password = elements.password.value;
+            const apiUrl = elements.apiUrl.value.trim();
+            const apiToken = elements.apiToken.value.trim();
+            
+            // Validation
+            if (!ssid) {
+                showStatus(elements.statusSubmit, 'Please enter a WiFi network name', 'error');
+                return;
+            }
+            if (!apiUrl) {
+                showStatus(elements.statusSubmit, 'Please enter the API URL', 'error');
+                return;
+            }
+            if (!apiToken) {
+                showStatus(elements.statusSubmit, 'Please enter the API token', 'error');
+                return;
+            }
+            
+            try {
+                elements.btnSubmit.disabled = true;
+                const encoder = new TextEncoder();
+                
+                // Step 1: Send API configuration to custom endpoint
+                showSpinner(elements.statusSubmit, 'Sending API configuration...');
+                const apiConfig = JSON.stringify({ api_url: apiUrl, api_token: apiToken });
+                await provisioner.writeValueToEndpoint('api-config', encoder.encode(apiConfig));
+                
+                // Step 2: Send WiFi credentials
+                showSpinner(elements.statusSubmit, 'Sending WiFi credentials...');
+                
+                const credentials = {
+                    ssid: encoder.encode(ssid),
+                    passphrase: encoder.encode(password),
+                };
+                
+                // If we selected from scan, include bssid and channel
+                if (selectedNetwork && new TextDecoder().decode(selectedNetwork.ssid) === ssid) {
+                    credentials.bssid = selectedNetwork.bssid;
+                    credentials.channel = selectedNetwork.channel;
+                }
+                
+                await provisioner.sendCredentials(credentials);
+                
+                // Success!
+                showStatus(elements.statusSubmit, 'Configuration applied successfully!', 'success');
+                
+                // Show completion
+                elements.stepConnect.classList.add('hidden');
+                elements.stepWifi.classList.add('hidden');
+                elements.stepApi.classList.add('hidden');
+                elements.stepSubmit.classList.add('hidden');
+                elements.stepDone.classList.remove('hidden');
+                
+                // Device will disconnect and reboot
+                provisioner = null;
+                
+            } catch (error) {
+                console.error('Submit error:', error);
+                showStatus(elements.statusSubmit, `Failed: ${error.message}`, 'error');
+                elements.btnSubmit.disabled = false;
+            }
+        }
+        
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Event listeners
+        elements.btnConnect.addEventListener('click', connect);
+        elements.btnDisconnect.addEventListener('click', disconnect);
+        elements.btnScan.addEventListener('click', scanNetworks);
+        elements.btnSubmit.addEventListener('click', submit);
+        
+        // Initialize
+        checkBrowserSupport();
+    </script>
+</body>
+</html>

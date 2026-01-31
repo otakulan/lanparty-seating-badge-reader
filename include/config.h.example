@@ -7,20 +7,34 @@
  * 1. Copy this file to config.h: cp config.h.example config.h
  * 2. Edit config.h with your WiFi credentials and API settings
  * 3. config.h is gitignored to protect your credentials
+ * 
+ * NOTE: WiFi and API settings can also be configured via BLE provisioning.
+ * On first boot (or after factory reset), the device enters provisioning mode.
+ * Use Chrome/Edge to open provisioning.html and configure via Bluetooth.
+ * 
+ * The compile-time settings below are used as fallback if NVS config is empty.
  */
 
 #ifndef CONFIG_H
 #define CONFIG_H
 
 // =============================================================================
-// WiFi Configuration
+// BLE Provisioning Configuration
+// =============================================================================
+
+// BLE device name prefix (will be followed by MAC address suffix)
+// Example: "LAN_BADGE_READER_A1B2"
+#define PROV_DEVICE_NAME_PREFIX "LAN_BADGE_READER_"
+
+// =============================================================================
+// WiFi Configuration (Fallback - can be overridden via BLE provisioning)
 // =============================================================================
 
 #define WIFI_SSID "YourNetworkName"
 #define WIFI_PASSWORD "YourWiFiPassword"
 
 // =============================================================================
-// API Configuration
+// API Configuration (Fallback - can be overridden via BLE provisioning)
 // =============================================================================
 
 // Base URL of the LAN Party Seating server (no trailing slash)
@@ -69,7 +83,7 @@
 #define LED_BRIGHTNESS 50
 
 // =============================================================================
-// LED Colors (RGB format for NeoPixel)
+// LED Colors (RGB format: 0xRRGGBB)
 // =============================================================================
 
 #define COLOR_OFF        0x000000
@@ -115,6 +129,7 @@
 #define DEBUG_VERBOSE 1
 
 // Set to 1 to simulate badge scans via Serial input (for testing without USB HID)
+// Note: Not implemented in ESP-IDF version yet
 #define DEBUG_SERIAL_INPUT 0
 
 #endif // CONFIG_H

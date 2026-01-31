@@ -12,16 +12,16 @@ ESP32-S3 firmware that reads badge scans from a USB HID reader and sends API req
 
 ### Hardware Setup
 
-```
-                    +---------------------------------+
-                    |   ESP32-S3-DevKitC-1-N16R8      |
-                    |                                 |
-   USB Power -------| UART Port          USB Port ----|--- USB HID Badge Reader
-   (5V + Debug)     | (USB-C)            (USB-A)     |    (Types badge + Enter)
-                    |                                 |
-                    |       [Built-in RGB LED]        |
-                    |            (GPIO48)             |
-                    +---------------------------------+
+```mermaid
+graph LR
+    subgraph ESP["ESP32-S3-DevKitC-1-N16R8"]
+        UART["UART Port<br/>(USB-C)"]
+        USBPORT["USB Port<br/>(USB-A)"]
+        LED["RGB LED<br/>(GPIO 48)"]
+    end
+    
+    PWR["USB Power Brick<br/>5V + Debug"] --> UART
+    READER["USB HID Badge Reader<br/>(types badge + Enter)"] --> USBPORT
 ```
 
 The ESP32-S3 acts as a **USB Host** for the badge reader, which emulates a keyboard and types the badge serial number followed by Enter.
@@ -32,39 +32,27 @@ The ESP32-S3 acts as a **USB Host** for the badge reader, which emulates a keybo
 
 - [Nix](https://nixos.org/download.html) with flakes enabled
 - [direnv](https://direnv.net/) (recommended)
+- Chrome or Edge browser (for BLE provisioning)
 
 ### Setup
 
 ```bash
-# Clone the repository
+# Clone and enter the repository
 cd ~/src/lanparty-seating-badge-reader
 
 # Allow direnv (downloads dependencies)
 direnv allow
 
-# Copy and edit configuration
-cp include/config.h.example include/config.h
-# Edit include/config.h with your WiFi and API credentials
-
 # Build firmware
 just build
-
-# Generate LSP support (for editor integration)
-just compiledb
 
 # Flash to device
 just flash
 
-# Monitor serial output
-just monitor
-
-# Or flash and monitor in one command
-just fm
+# Open provisioning.html in Chrome/Edge to configure WiFi and API
 ```
 
 ### Available Commands
-
-Run `just` or `just --list` to see all commands:
 
 | Command | Description |
 |---------|-------------|
@@ -77,25 +65,68 @@ Run `just` or `just --list` to see all commands:
 | `just devices` | List connected devices |
 | `just fullclean` | Remove all PlatformIO data |
 
+## Provisioning
+
+The device is configured via **Bluetooth Low Energy (BLE)** using a web-based provisioning tool.
+
+### First-Time Setup
+
+1. Flash the firmware to the ESP32-S3
+2. The device boots into **provisioning mode** (cyan pulsing LED)
+3. Open `provisioning.html` in **Chrome** or **Edge** (WebBluetooth required)
+4. Click "Connect via Bluetooth" and select `LAN_BADGE_READER_XXXX`
+5. Scan for WiFi networks and select yours
+6. Enter WiFi password, API URL, and API token
+7. Click "Apply & Connect"
+8. Device saves config to NVS and reboots into normal mode (green LED)
+
+```mermaid
+sequenceDiagram
+    participant Browser as Chrome/Edge
+    participant ESP as ESP32-S3
+    
+    Browser->>ESP: WebBluetooth Connect
+    Browser->>ESP: Scan WiFi networks
+    ESP-->>Browser: Network list
+    Browser->>ESP: Send API config
+    Browser->>ESP: Send WiFi credentials
+    ESP->>ESP: Save to NVS
+    ESP->>ESP: Reboot
+    Note over ESP: Normal operation<br/>(green LED)
+```
+
+### Factory Reset
+
+To erase stored configuration and return to provisioning mode:
+
+1. Hold the **BOOT button** during device startup
+2. Keep holding for **5 seconds**
+3. Device erases NVS and reboots into provisioning mode (cyan LED)
+
+### References
+
+- [ESP-IDF WiFi Provisioning](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/provisioning/wifi_provisioning.html)
+- [esp-ble-prov library](https://www.npmjs.com/package/esp-ble-prov) (WebBluetooth client)
+
 ## Architecture
 
 The firmware uses a **FreeRTOS multi-task architecture** to ensure badge scans are never missed, even during network operations:
 
-```
-+----------------------------------------------------------------------+
-|                            ESP32-S3                                  |
-|                                                                      |
-|  +-----------------------+              +-----------------------+    |
-|  |   USB Host Task       |              |     Main Task         |    |
-|  |   (Core 0, Pri 2)     |              |    (Core 1, Pri 1)    |    |
-|  |                       |   BadgeQueue |                       |    |
-|  | - USB Host events     |   (depth 1)  | - WiFi management     |    |
-|  | - HID keyboard input  | -----------> | - HTTP API requests   |    |
-|  | - Badge accumulation  |              | - LED state machine   |    |
-|  | - Queue on Enter key  |              | - Serial logging      |    |
-|  +-----------------------+              +-----------------------+    |
-|                                                                      |
-+----------------------------------------------------------------------+
+```mermaid
+flowchart LR
+    subgraph Core0["Core 0"]
+        USB["USB Host Task<br/>Priority 2"]
+    end
+    
+    subgraph Core1["Core 1"]
+        MAIN["Main Task<br/>Priority 1"]
+    end
+    
+    USB -->|"BadgeQueue<br/>(depth 1)"| MAIN
+    MAIN --> WIFI["WiFi"]
+    MAIN --> HTTP["HTTP API"]
+    MAIN --> LED["LED Feedback"]
+    MAIN --> WEB["Web Server<br/>/logs"]
 ```
 
 ### Why Two Tasks?
@@ -119,6 +150,7 @@ The firmware uses a **FreeRTOS multi-task architecture** to ensure badge scans a
 
 | Color | Pattern | Meaning |
 |-------|---------|---------|
+| Cyan | Pulsing | Provisioning mode - waiting for BLE setup |
 | Dim Green | Solid | Ready - waiting for badge scan |
 | Blue | Blinking | Processing API request |
 | Bright Green | 2 flashes | Success - reservation cancelled |
@@ -126,68 +158,41 @@ The firmware uses a **FreeRTOS multi-task architecture** to ensure badge scans a
 | Red | 3 flashes | Error (API or network) |
 | Purple | Pulsing | WiFi disconnected |
 
-**Note:** A badge scan always interrupts the current state, even during feedback animations.
+## Web Log Viewer
+
+Once connected to WiFi, access real-time logs at:
+
+```
+http://<device-ip>/logs
+```
 
 ## Configuration
 
-Copy `include/config.h.example` to `include/config.h` and edit:
+### Runtime Configuration (Recommended)
+
+Use BLE provisioning to configure WiFi and API settings. Configuration is stored in NVS (non-volatile storage) and persists across reboots.
+
+### Compile-Time Configuration (Development)
+
+For development, you can optionally set defaults in `include/config.h`:
 
 ```c
-// WiFi credentials
+// WiFi credentials (fallback if NVS empty)
 #define WIFI_SSID "YourNetworkName"
 #define WIFI_PASSWORD "YourWiFiPassword"
 
-// API endpoint
+// API endpoint (fallback if NVS empty)
 #define API_BASE_URL "http://192.168.1.100:4000"
 #define API_BEARER_TOKEN "your-secret-api-token-here"
-
-// Queue depth: 1 = latest badge wins, >1 = buffer multiple badges
-#define BADGE_QUEUE_DEPTH 1
 ```
-
-### Configuration Reference
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `WIFI_SSID` | - | WiFi network name |
-| `WIFI_PASSWORD` | - | WiFi password |
-| `API_BASE_URL` | - | Server URL (e.g., `http://192.168.1.100:4000`) |
-| `API_BEARER_TOKEN` | - | API authentication token |
 | `BADGE_QUEUE_DEPTH` | 1 | Badge queue size (1 = latest wins) |
 | `MAIN_TASK_POLL_MS` | 50 | LED update frequency when idle |
 | `FEEDBACK_DURATION_MS` | 400 | How long to show success/error feedback |
 | `HTTP_TIMEOUT_MS` | 10000 | HTTP request timeout |
 | `LED_PIN` | 48 | GPIO pin for NeoPixel LED |
-| `DEBUG_VERBOSE` | 1 | Enable verbose logging |
-| `DEBUG_SERIAL_INPUT` | 0 | Simulate badges via serial |
-
-## Serial Debug Output
-
-Connect to the UART port at 115200 baud:
-
-```
-==========================================
-  ESP32-S3 Badge Exit Scanner
-  Development Environment
-==========================================
-
-[BOOT] Initializing...
-[BOOT] Queue depth: 1
-[MAIN_TASK] Starting main task on core 1
-[WIFI] Connecting to LAN-Party-Network...
-[WIFI] Connected! IP: 192.168.1.50
-[USB_TASK] Starting USB Host task on core 0
-[USB_TASK] USB Host initialized, waiting for HID device...
-[USB] HID device connected
-[USB] Keyboard device started
-[MAIN_TASK] Entering main loop, waiting for badge scans...
-
-[USB] Badge queued: ABC123DEF456
-[MAIN_TASK] Processing badge: ABC123DEF456
-[API] POST http://192.168.1.100:4000/api/reservations/cancel
-[API] Response: 200 - {"status":"ok","message":"Reservation cancelled"}
-[MAIN_TASK] Result: SUCCESS
-```
 
 ## API Endpoint Specification
 
@@ -224,23 +229,13 @@ Authorization: Bearer <API_BEARER_TOKEN>
 }
 ```
 
-## Testing Without Hardware
-
-Enable debug serial input in `include/config.h`:
-
-```c
-#define DEBUG_SERIAL_INPUT 1
-```
-
-Then type badge UIDs into the serial monitor and press Enter to simulate badge scans.
-
 ## Troubleshooting
 
-### LSP not working / clangd errors
+### BLE provisioning not working
 
-1. Make sure you've run `just build` at least once
-2. Generate the compile database: `just compiledb`
-3. Restart your editor's LSP server
+- Use **Chrome** or **Edge** (WebBluetooth not supported in Firefox/Safari)
+- Make sure the device is in provisioning mode (cyan pulsing LED)
+- If on HTTPS, WebBluetooth requires a secure context
 
 ### USB HID device not detected
 
@@ -253,52 +248,32 @@ Then type badge UIDs into the serial monitor and press Enter to simulate badge s
 
 - Check signal strength at the exit location
 - Consider using a WiFi repeater
-- The device will auto-reconnect with exponential backoff (1s -> 2s -> 4s -> ... -> 30s max)
+- The device will auto-reconnect with exponential backoff
 
-### Build errors
+### LSP not working / clangd errors
 
-- Run `just fullclean` to remove all PlatformIO data and start fresh
-- Check that `include/config.h` exists (copy from `config.h.example`)
+1. Make sure you've run `just build` at least once
+2. Generate the compile database: `just compiledb`
+3. Restart your editor's LSP server
 
-### API requests failing
-
-- Verify the server is reachable from the ESP32's network
-- Check that the Bearer token matches the server configuration
-- Enable verbose debug output: `#define DEBUG_VERBOSE 1`
-
-## Development
-
-### Project Structure
+## Project Structure
 
 ```
 lanparty-seating-badge-reader/
-+-- .clangd                 # LSP configuration
-+-- .envrc                  # direnv configuration
-+-- .gitignore              # Git ignore rules
-+-- flake.nix               # Nix flake with devenv
-+-- flake.lock              # Locked dependencies
-+-- justfile                # Command runner recipes
-+-- platformio.ini          # PlatformIO project config
-+-- README.md               # This file
-+-- include/
-|   +-- config.h            # Your local config (gitignored)
-|   +-- config.h.example    # Config template
-+-- src/
-    +-- main.cpp            # Main firmware source
+├── src/
+│   └── main.c                # Main firmware source
+├── include/
+│   ├── config.h              # Local config (gitignored)
+│   └── config.h.example      # Config template
+├── partitions.csv            # Custom partition table (3MB app)
+├── platformio.ini            # PlatformIO project config
+├── sdkconfig.defaults        # ESP-IDF SDK configuration
+├── provisioning.html         # WebBluetooth provisioning UI
+├── flake.nix                 # Nix flake with devenv
+├── justfile                  # Command runner recipes
+├── .clangd                   # LSP configuration
+└── .envrc                    # direnv configuration
 ```
-
-### Adding New Dependencies
-
-Edit `platformio.ini` and add to `lib_deps`:
-
-```ini
-lib_deps = 
-    bblanchon/ArduinoJson@^7.0.0
-    adafruit/Adafruit NeoPixel@^1.12.0
-    your/NewLibrary@^1.0.0
-```
-
-Then run `just build` to download and `just compiledb` to update LSP.
 
 ## License
 

@@ -79,6 +79,10 @@
             env = {
               # Keep PlatformIO data local to project for reproducibility
               PLATFORMIO_CORE_DIR = ".pio";
+              # Unset CC/CXX to let PlatformIO use the ESP-IDF toolchain
+              # These would otherwise point to Nix's clang which doesn't support Xtensa
+              CC = "";
+              CXX = "";
             };
           };
         };
