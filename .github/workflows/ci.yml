@@ -36,15 +36,19 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install clang-format and clang-tidy
+      - name: Install clang-format and cppcheck
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-format clang-tidy cppcheck
+          sudo apt-get install -y clang-format cppcheck
+
+      - name: Create config.h from example
+        run: |
+          cp include/config.h.example include/config.h
 
       - name: Check code formatting
         run: |
           echo "Checking code formatting with clang-format..."
-          clang-format --dry-run --Werror src/*.c src/*.h include/*.h
+          clang-format --dry-run --Werror src/*.c src/*.h include/*.h include/*.h.example
           echo "Formatting check passed!"
 
       - name: Run cppcheck
