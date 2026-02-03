@@ -6,10 +6,12 @@
  */
 
 #include "nvs_config.h"
-#include "nvs_flash.h"
-#include "nvs.h"
-#include "esp_log.h"
+
 #include <string.h>
+
+#include "esp_log.h"
+#include "nvs.h"
+#include "nvs_flash.h"
 
 static const char *TAG = "nvs_config";
 
@@ -31,8 +33,7 @@ bool g_config_is_provisioned = false;
 // Public API
 // ----------------------------------------------------------------------------
 
-bool nvs_config_is_provisioned(void)
-{
+bool nvs_config_is_provisioned(void) {
     nvs_handle_t nvs;
     if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &nvs) != ESP_OK) {
         return false;
@@ -45,8 +46,7 @@ bool nvs_config_is_provisioned(void)
     return (err == ESP_OK && provisioned == 1);
 }
 
-bool nvs_config_load(void)
-{
+bool nvs_config_load(void) {
     nvs_handle_t nvs;
     esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READONLY, &nvs);
     if (err != ESP_OK) {
@@ -87,8 +87,7 @@ bool nvs_config_load(void)
     return true;
 }
 
-bool nvs_config_save(void)
-{
+bool nvs_config_save(void) {
     nvs_handle_t nvs;
     esp_err_t err = nvs_open(NVS_NAMESPACE, NVS_READWRITE, &nvs);
     if (err != ESP_OK) {
@@ -114,8 +113,7 @@ bool nvs_config_save(void)
     return true;
 }
 
-void nvs_config_erase(void)
-{
+void nvs_config_erase(void) {
     nvs_handle_t nvs;
     if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &nvs) == ESP_OK) {
         nvs_erase_all(nvs);
@@ -132,14 +130,12 @@ void nvs_config_erase(void)
     g_config_is_provisioned = false;
 }
 
-void nvs_config_set_wifi(const char *ssid, const char *password)
-{
+void nvs_config_set_wifi(const char *ssid, const char *password) {
     strncpy(g_config_wifi_ssid, ssid, sizeof(g_config_wifi_ssid) - 1);
     strncpy(g_config_wifi_pass, password, sizeof(g_config_wifi_pass) - 1);
 }
 
-void nvs_config_set_api(const char *url, const char *token)
-{
+void nvs_config_set_api(const char *url, const char *token) {
     strncpy(g_config_api_url, url, sizeof(g_config_api_url) - 1);
     strncpy(g_config_api_token, token, sizeof(g_config_api_token) - 1);
 }

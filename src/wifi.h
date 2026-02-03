@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdbool.h>
+
 #include "freertos/FreeRTOS.h"
 #include "freertos/event_groups.h"
 

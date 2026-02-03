@@ -6,9 +6,11 @@
  */
 #pragma once
 
-#include <stdint.h>
 #include <stdbool.h>
+#include <stdint.h>
+
 #include "freertos/FreeRTOS.h"
+
 #include "config.h"
 
 #ifdef __cplusplus
@@ -27,10 +29,10 @@ typedef struct {
  * @brief API request result codes
  */
 typedef enum {
-    API_RESULT_SUCCESS,       /**< 200 OK - reservation cancelled */
-    API_RESULT_NOT_FOUND,     /**< 404 - no active reservation */
-    API_RESULT_ERROR,         /**< Other HTTP errors */
-    API_RESULT_NETWORK_ERROR  /**< Connection failed */
+    API_RESULT_SUCCESS,      /**< 200 OK - reservation cancelled */
+    API_RESULT_NOT_FOUND,    /**< 404 - no active reservation */
+    API_RESULT_ERROR,        /**< Other HTTP errors */
+    API_RESULT_NETWORK_ERROR /**< Connection failed */
 } api_result_t;
 
 /**

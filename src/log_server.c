@@ -6,16 +6,20 @@
  */
 
 #include "log_server.h"
-#include "wifi.h"
-#include "esp_log.h"
-#include "esp_http_server.h"
-#include "esp_netif.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include <string.h>
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+#include "esp_http_server.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+
+#include "wifi.h"
 
 static const char *TAG = "log_server";
 
@@ -36,8 +40,7 @@ static httpd_handle_t s_http_server = NULL;
 // Log buffer functions
 // ----------------------------------------------------------------------------
 
-static void log_buffer_append(const char *str, size_t len)
-{
+static void log_buffer_append(const char *str, size_t len) {
     portENTER_CRITICAL(&s_log_buffer_mux);
     for (size_t i = 0; i < len; i++) {
         s_log_buffer[s_log_buffer_head] = str[i];
@@ -49,8 +52,7 @@ static void log_buffer_append(const char *str, size_t len)
     portEXIT_CRITICAL(&s_log_buffer_mux);
 }
 
-static size_t log_buffer_read(char *out, size_t max_len)
-{
+static size_t log_buffer_read(char *out, size_t max_len) {
     portENTER_CRITICAL(&s_log_buffer_mux);
     size_t len = s_log_buffer_len < max_len ? s_log_buffer_len : max_len;
     size_t start = (s_log_buffer_head + LOG_BUFFER_SIZE - s_log_buffer_len) % LOG_BUFFER_SIZE;
@@ -62,8 +64,7 @@ static size_t log_buffer_read(char *out, size_t max_len)
     return len;
 }
 
-static int custom_vprintf(const char *fmt, va_list args)
-{
+static int custom_vprintf(const char *fmt, va_list args) {
     // First, call original vprintf to output to serial
     int ret = 0;
     if (s_original_vprintf) {
@@ -90,8 +91,7 @@ static int custom_vprintf(const char *fmt, va_list args)
 // HTTP handlers
 // ----------------------------------------------------------------------------
 
-static esp_err_t http_root_handler(httpd_req_t *req)
-{
+static esp_err_t http_root_handler(httpd_req_t *req) {
     char response[1024];
     int len;
 
@@ -103,27 +103,25 @@ static esp_err_t http_root_handler(httpd_req_t *req)
     }
 
     len = snprintf(response, sizeof(response),
-        "<!DOCTYPE html><html><head>"
-        "<meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        "<title>Badge Scanner</title>"
-        "<style>body{font-family:monospace;background:#111;color:#0f0;padding:20px;}"
-        "a{color:#0ff;}</style></head><body>"
-        "<h1>ESP32-S3 Badge Scanner</h1>"
-        "<p>WiFi: %s</p>"
-        "<p>IP: " IPSTR "</p>"
-        "<p><a href=\"/logs\">View Logs</a></p>"
-        "</body></html>",
-        wifi_is_connected() ? "Connected" : "Disconnected",
-        IP2STR(&ip_info.ip));
+                   "<!DOCTYPE html><html><head>"
+                   "<meta charset=\"utf-8\">"
+                   "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+                   "<title>Badge Scanner</title>"
+                   "<style>body{font-family:monospace;background:#111;color:#0f0;padding:20px;}"
+                   "a{color:#0ff;}</style></head><body>"
+                   "<h1>ESP32-S3 Badge Scanner</h1>"
+                   "<p>WiFi: %s</p>"
+                   "<p>IP: " IPSTR "</p>"
+                   "<p><a href=\"/logs\">View Logs</a></p>"
+                   "</body></html>",
+                   wifi_is_connected() ? "Connected" : "Disconnected", IP2STR(&ip_info.ip));
 
     httpd_resp_set_type(req, "text/html");
     httpd_resp_send(req, response, len);
     return ESP_OK;
 }
 
-static esp_err_t http_logs_handler(httpd_req_t *req)
-{
+static esp_err_t http_logs_handler(httpd_req_t *req) {
     const char *header =
         "<!DOCTYPE html><html><head>"
         "<meta charset=\"utf-8\">"
@@ -158,13 +156,11 @@ static esp_err_t http_logs_handler(httpd_req_t *req)
 // Public API
 // ----------------------------------------------------------------------------
 
-void log_server_init(void)
-{
+void log_server_init(void) {
     s_original_vprintf = esp_log_set_vprintf(custom_vprintf);
 }
 
-void log_server_start(void)
-{
+void log_server_start(void) {
     if (s_http_server != NULL) {
         return;  // Already started
     }
@@ -175,18 +171,10 @@ void log_server_start(void)
     ESP_LOGI(TAG, "Starting HTTP server on port %d", config.server_port);
 
     if (httpd_start(&s_http_server, &config) == ESP_OK) {
-        httpd_uri_t root = {
-            .uri = "/",
-            .method = HTTP_GET,
-            .handler = http_root_handler
-        };
+        httpd_uri_t root = {.uri = "/", .method = HTTP_GET, .handler = http_root_handler};
         httpd_register_uri_handler(s_http_server, &root);
 
-        httpd_uri_t logs = {
-            .uri = "/logs",
-            .method = HTTP_GET,
-            .handler = http_logs_handler
-        };
+        httpd_uri_t logs = {.uri = "/logs", .method = HTTP_GET, .handler = http_logs_handler};
         httpd_register_uri_handler(s_http_server, &logs);
 
         ESP_LOGI(TAG, "HTTP server started");

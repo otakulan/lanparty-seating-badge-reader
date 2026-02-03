@@ -6,19 +6,20 @@
  */
 
 #include "api.h"
-#include "wifi.h"
-#include "config.h"
+
+#include <stdio.h>
+#include <string.h>
+
 #include "esp_http_client.h"
 #include "esp_log.h"
-#include <string.h>
-#include <stdio.h>
+
+#include "config.h"
+#include "wifi.h"
 
 static const char *TAG = "api";
 
-api_result_t api_cancel_reservation(const char *badge_uid,
-                                    const char *api_url,
-                                    const char *api_token)
-{
+api_result_t api_cancel_reservation(const char *badge_uid, const char *api_url,
+                                    const char *api_token) {
     if (!wifi_is_connected()) {
         ESP_LOGW(TAG, "Cannot make request - WiFi disconnected");
         return API_RESULT_NETWORK_ERROR;

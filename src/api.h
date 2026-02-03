@@ -19,8 +19,7 @@ extern "C" {
  * @param api_token Bearer token for authentication
  * @return API result code
  */
-api_result_t api_cancel_reservation(const char *badge_uid,
-                                    const char *api_url,
+api_result_t api_cancel_reservation(const char *badge_uid, const char *api_url,
                                     const char *api_token);
 
 #ifdef __cplusplus

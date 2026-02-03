@@ -1,0 +1,137 @@
+# Clang-Format Configuration
+# ESP32-S3 Badge Exit Scanner
+#
+# Based on LLVM style with adjustments for embedded C development
+# Run: just format (to format all files)
+# Run: just format-check (to check without modifying)
+
+---
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Indentation
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+IndentCaseLabels: false
+IndentCaseBlocks: false
+IndentGotoLabels: true
+IndentPPDirectives: None
+IndentExternBlock: AfterExternBlock
+IndentWrappedFunctionNames: false
+
+# Line length
+ColumnLimit: 100
+
+# Braces
+BreakBeforeBraces: Attach
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: false
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterFunction: false
+  AfterNamespace: false
+  AfterStruct: false
+  AfterUnion: false
+  AfterExternBlock: false
+  BeforeCatch: false
+  BeforeElse: false
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: true
+  SplitEmptyNamespace: true
+
+# Alignment
+AlignAfterOpenBracket: Align
+AlignArrayOfStructures: Left
+AlignConsecutiveAssignments: None
+AlignConsecutiveBitFields: Consecutive
+AlignConsecutiveDeclarations: None
+AlignConsecutiveMacros: Consecutive
+AlignEscapedNewlines: Left
+AlignOperands: Align
+AlignTrailingComments: true
+
+# Pointer alignment (int *ptr style - common in C)
+PointerAlignment: Right
+DerivePointerAlignment: false
+
+# Spaces
+SpaceAfterCStyleCast: false
+SpaceAfterLogicalNot: false
+SpaceBeforeAssignmentOperators: true
+SpaceBeforeCaseColon: false
+SpaceBeforeParens: ControlStatements
+SpaceBeforeSquareBrackets: false
+SpaceInEmptyBlock: false
+SpaceInEmptyParentheses: false
+SpacesBeforeTrailingComments: 2
+SpacesInAngles: Never
+SpacesInCStyleCastParentheses: false
+SpacesInConditionalStatement: false
+SpacesInContainerLiterals: false
+SpacesInParentheses: false
+SpacesInSquareBrackets: false
+
+# Single line
+AllowAllArgumentsOnNextLine: true
+AllowAllParametersOfDeclarationOnNextLine: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+
+# Breaking
+AlwaysBreakAfterReturnType: None
+AlwaysBreakBeforeMultilineStrings: false
+BinPackArguments: true
+BinPackParameters: true
+BreakBeforeBinaryOperators: None
+BreakBeforeTernaryOperators: true
+BreakStringLiterals: true
+
+# Includes
+IncludeBlocks: Regroup
+IncludeCategories:
+  # Standard C headers
+  - Regex: '^<(assert|complex|ctype|errno|fenv|float|inttypes|iso646|limits|locale|math|setjmp|signal|stdalign|stdarg|stdatomic|stdbool|stddef|stdint|stdio|stdlib|stdnoreturn|string|tgmath|threads|time|uchar|wchar|wctype)\.h>$'
+    Priority: 1
+    SortPriority: 1
+  # FreeRTOS headers
+  - Regex: '^"freertos/'
+    Priority: 2
+    SortPriority: 2
+  # ESP-IDF headers
+  - Regex: '^"(esp_|driver/|hal/|soc/|nvs|sdkconfig)'
+    Priority: 3
+    SortPriority: 3
+  # Project headers
+  - Regex: '^"'
+    Priority: 4
+    SortPriority: 4
+  # Other system headers
+  - Regex: '^<'
+    Priority: 5
+    SortPriority: 5
+SortIncludes: CaseSensitive
+
+# Macros
+AttributeMacros: ['__attribute__', '__capability']
+ForEachMacros: ['SLIST_FOREACH', 'STAILQ_FOREACH', 'LIST_FOREACH', 'TAILQ_FOREACH']
+IfMacros: ['ESP_ERROR_CHECK', 'ESP_RETURN_ON_ERROR', 'ESP_RETURN_ON_FALSE']
+StatementAttributeLikeMacros: ['ESP_LOGI', 'ESP_LOGW', 'ESP_LOGE', 'ESP_LOGD', 'ESP_LOGV']
+StatementMacros: ['ESP_ERROR_CHECK', 'ESP_ERROR_CHECK_WITHOUT_ABORT']
+
+# Other
+InsertBraces: false
+InsertNewlineAtEOF: true
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+ReflowComments: true
+SeparateDefinitionBlocks: Leave
+SortUsingDeclarations: true
+...
