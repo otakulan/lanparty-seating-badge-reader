@@ -72,7 +72,7 @@ factory-reset: erase-nvs flash
 # =============================================================================
 
 # Source files to check
-src_files := "src/*.c src/*.h include/*.h"
+src_files := "src/*.c src/*.h include/*.h include/*.h.example"
 
 # Format all C source files with clang-format
 format:
