@@ -110,10 +110,22 @@ typedef enum {
 ```
 lanparty-seating-badge-reader/
 ├── src/
-│   └── main.c                # All firmware code (~1500 lines)
+│   ├── main.c                # Application entry point
+│   ├── api.c / api.h         # HTTP API client
+│   ├── badge_reader.c / .h   # USB HID badge reader
+│   ├── led.c / led.h         # LED driver (WS2812)
+│   ├── log_server.c / .h     # HTTP log server
+│   ├── nvs_config.c / .h     # NVS configuration storage
+│   ├── provisioning.c / .h   # BLE provisioning
+│   ├── wifi.c / wifi.h       # WiFi connection management
+│   └── types.h               # Shared type definitions
 ├── include/
 │   ├── config.h              # Local config (gitignored)
 │   └── config.h.example      # Config template
+├── .github/
+│   └── workflows/
+│       ├── ci.yml            # PR/push CI (lint + build)
+│       └── release.yml       # Tag-based releases
 ├── partitions.csv            # Custom partition table (3MB app)
 ├── platformio.ini            # PlatformIO build config
 ├── sdkconfig.defaults        # ESP-IDF SDK configuration
@@ -121,6 +133,8 @@ lanparty-seating-badge-reader/
 ├── flake.nix                 # Nix devenv setup
 ├── justfile                  # Build commands
 ├── .clangd                   # LSP configuration
+├── .clang-format             # Code formatting rules
+├── .clang-tidy               # Static analysis rules
 └── .envrc                    # direnv configuration
 ```
 
@@ -136,6 +150,36 @@ lanparty-seating-badge-reader/
 | `just compiledb` | Regenerate `compile_commands.json` for LSP |
 | `just fullclean` | Remove all `.pio/` data |
 | `just devices` | List connected USB devices |
+
+### Linting & Formatting
+
+| Command | Description |
+|---------|-------------|
+| `just format` | Format all C code with clang-format |
+| `just format-check` | Check formatting (CI mode, no changes) |
+| `just lint` | Run all linters (clang-tidy + cppcheck) |
+| `just clang-tidy` | Run clang-tidy only (requires compile_commands.json) |
+| `just cppcheck` | Run cppcheck only |
+| `just check` | Run all CI checks locally (format + lint + build) |
+| `just check-quick` | Quick checks (format + cppcheck, no build) |
+
+### CI/CD
+
+The project uses GitHub Actions for continuous integration:
+
+- **CI Workflow** (`.github/workflows/ci.yml`): Runs on push to main and all PRs
+  - Format check (clang-format)
+  - Static analysis (cppcheck)
+  - Build verification
+  - Optional clang-tidy analysis
+
+- **Release Workflow** (`.github/workflows/release.yml`): Runs on `v*` tags
+  - Builds release firmware
+  - Creates GitHub Release with:
+    - Firmware binary (.bin)
+    - Bootloader and partition binaries
+    - SHA256 checksums
+    - Auto-generated changelog
 
 ## BLE Provisioning
 

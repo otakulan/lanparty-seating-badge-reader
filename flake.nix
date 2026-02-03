@@ -25,8 +25,11 @@
               # PlatformIO ecosystem
               platformio-core
 
-              # For LSP support (clangd)
+              # For LSP support (clangd) and linting (clang-format, clang-tidy)
               clang-tools
+
+              # Static analysis
+              cppcheck
 
               # ESP32 tools
               esptool
@@ -57,6 +60,11 @@
               echo "  just fm         - Flash then monitor"
               echo "  just clean      - Clean build artifacts"
               echo "  just compiledb  - Regenerate compile_commands.json for LSP"
+              echo ""
+              echo "Linting & Formatting:"
+              echo "  just format     - Format all C code"
+              echo "  just lint       - Run static analysis"
+              echo "  just check      - Run all CI checks locally"
               echo ""
 
               # Check if config.h exists

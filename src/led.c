@@ -6,8 +6,10 @@
  */
 
 #include "led.h"
-#include "config.h"
+
 #include "esp_log.h"
+
+#include "config.h"
 #include "led_strip.h"
 
 static const char *TAG = "led";
@@ -18,8 +20,7 @@ static led_strip_handle_t s_led_strip = NULL;
 // Internal functions
 // ----------------------------------------------------------------------------
 
-static void led_set_color(uint8_t r, uint8_t g, uint8_t b)
-{
+static void led_set_color(uint8_t r, uint8_t g, uint8_t b) {
     if (s_led_strip) {
         led_strip_set_pixel(s_led_strip, 0, r, g, b);
         led_strip_refresh(s_led_strip);
@@ -30,8 +31,7 @@ static void led_set_color(uint8_t r, uint8_t g, uint8_t b)
 // Public API
 // ----------------------------------------------------------------------------
 
-void led_init(void)
-{
+void led_init(void) {
     if (s_led_strip != NULL) {
         return;  // Already initialized
     }
@@ -51,13 +51,13 @@ void led_init(void)
         .flags.with_dma = false,
     };
 
-    ESP_ERROR_CHECK(led_strip_new_rmt_device(&strip_config, &rmt_config, &s_led_strip));
+    ESP_ERROR_CHECK (led_strip_new_rmt_device(&strip_config, &rmt_config, &s_led_strip))
+        ;
     led_set_color_hex(COLOR_OFF);
     ESP_LOGI(TAG, "LED initialized on GPIO %d", LED_PIN);
 }
 
-void led_set_color_hex(uint32_t color)
-{
+void led_set_color_hex(uint32_t color) {
     uint8_t r = (color >> 16) & 0xFF;
     uint8_t g = (color >> 8) & 0xFF;
     uint8_t b = color & 0xFF;
@@ -68,8 +68,7 @@ void led_set_color_hex(uint32_t color)
     led_set_color(r, g, b);
 }
 
-void led_update(led_state_t state, uint32_t state_started_ms, uint32_t now_ms)
-{
+void led_update(led_state_t state, uint32_t state_started_ms, uint32_t now_ms) {
     uint32_t elapsed = now_ms - state_started_ms;
 
     switch (state) {
@@ -140,8 +139,7 @@ void led_update(led_state_t state, uint32_t state_started_ms, uint32_t now_ms)
     }
 }
 
-void led_update_provisioning(uint32_t now_ms)
-{
+void led_update_provisioning(uint32_t now_ms) {
     // Slow pulse: 1 second on, 1 second off
     uint32_t phase = (now_ms / 1000) % 2;
     if (phase == 0) {
@@ -151,15 +149,12 @@ void led_update_provisioning(uint32_t now_ms)
     }
 }
 
-bool led_is_feedback_state(led_state_t state)
-{
-    return state == LED_STATE_FEEDBACK_SUCCESS ||
-           state == LED_STATE_FEEDBACK_NOT_FOUND ||
+bool led_is_feedback_state(led_state_t state) {
+    return state == LED_STATE_FEEDBACK_SUCCESS || state == LED_STATE_FEEDBACK_NOT_FOUND ||
            state == LED_STATE_FEEDBACK_ERROR;
 }
 
-led_state_t led_state_from_api_result(api_result_t result)
-{
+led_state_t led_state_from_api_result(api_result_t result) {
     switch (result) {
     case API_RESULT_SUCCESS:
         return LED_STATE_FEEDBACK_SUCCESS;
